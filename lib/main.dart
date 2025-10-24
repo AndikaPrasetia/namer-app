@@ -58,6 +58,19 @@ class MyAppState extends ChangeNotifier {
     // Memberitahu semua pendengar (widget yang watch) bahwa state telah berubah.
     notifyListeners();
   }
+
+  // 💾 LIST FAVORITES: Menyimpan WordPair yang difavoritkan user
+  var favorites = <WordPair>[];
+
+  // ♥️ TOGGLE FAVORITE: Tambah/hapus current word dari favorites
+  void toggleFavorite() {
+    if (favorites.contains(current)) {
+      favorites.remove(current); // 🗑️ Remove if already favorited
+    } else {
+      favorites.add(current); // ⭐ Add to favorites if not
+    }
+    notifyListeners(); // 🔄 Trigger UI update
+  }
 }
 
 // MyHomePage akan mendengarkan (watch) perubahan pada MyAppState.
@@ -77,6 +90,12 @@ class MyHomePage extends StatelessWidget {
     // property dari class tersebut, [current] (yang merupakan WordPair).
     var pair = appState.current;
 
+    IconData icon;
+    if (appState.favorites.contains(pair)) {
+      icon = Icons.favorite;
+    } else {
+      icon = Icons.favorite_border;
+    }
     // Setiap metode build harus menampilkan widget atau (yang lebih umum)-
     // pohon widget bertingkat. Dalam hal ini, widget tingkat tertinggi adalah Scaffold.
     // ini adalah widget yang berguna dan dapat ditemukan di sebagian besar-
@@ -88,25 +107,41 @@ class MyHomePage extends StatelessWidget {
       // turunan-turunannya secara visual di bagian atas.
       body: Center(
         child: Column(
-        // widget untuk men-center kan turunan-turunannya
-        mainAxisAlignment: MainAxisAlignment.center,
+          // widget untuk men-center kan turunan-turunannya
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             // BigCard adalah extracted widget dari widget Text
             BigCard(pair: pair), // Text diubah ke class BigCard (refactor)
+
             const SizedBox(height: 10),
-            ElevatedButton(
-                onPressed: () {
-                  appState
-                      .getNext(); // alih-alih print, ubah ke getNext agar word-pair berubah
-                },
-                child: const Text('Next'))
-            // Perhatikan bagaimana kode Flutter banyak menggunakan koma di akhir.
+
+            Row(
+              // Row hanya mengambil ruang horizontal yang diperlukan (selebar children-nya).
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // button dengan icon
+                ElevatedButton.icon(
+                  onPressed: () {
+                    appState.toggleFavorite();
+                  },
+                  icon: Icon(icon),
+                  label: const Text('Like'),
+                ),
+
+                const SizedBox(width: 10),
+
+                ElevatedButton(
+                    onPressed: () {
+                      appState
+                          .getNext(); // alih-alih print, ubah ke getNext agar word-pair berubah
+                    },
+                    child: const Text('Next')),
+              ],
+            )
             // Koma ini tidak harus ada, karena children adalah anggota terakhir
-            // (dan juga satu-satunya) dari daftar parameter Column ini. Namun,
-            // menggunakan koma di akhir umumnya adalah ide yang bagus:
-            // koma di akhir membuat penambahan anggota menjadi mudah,
-            // dan koma di akhir juga berfungsi sebagai petunjuk bagi pemformat
-            // otomatis Dart untuk meletakkan baris baru.
+            // (dan juga satu-satunya) dari daftar parameter Column ini.
+            // Namun, menggunakan koma di akhir umumnya adalah ide yang bagus:
+            // koma di akhir membuat penambahan anggota menjadi mudah.
           ],
         ),
       ),
