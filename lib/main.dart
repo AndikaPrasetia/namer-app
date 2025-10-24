@@ -73,9 +73,70 @@ class MyAppState extends ChangeNotifier {
   }
 }
 
-// MyHomePage akan mendengarkan (watch) perubahan pada MyAppState.
 class MyHomePage extends StatelessWidget {
+  // tanpa constructor ini dart akan memberikan warning:
+  //  Constructors for public widgets should have a named 'key' parameter.
+  // setelah di berikan constructor tambahkan const ketika memanggilnya:
+  // home: const MyHomePage(),
   const MyHomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Row(
+        children: [
+          // SafeArea = Widget yang membuat child-nya aman dari notch/area-
+          // yang tidak bisa diakses di perangkat
+          SafeArea(
+            // NavigationRail = Sidebar navigasi vertikal (seperti di aplikasi Gmail)
+            child: NavigationRail(
+              extended:
+                  // false = Mode mini/compact (hanya icon), true = mode diperlebar (icon + teks)
+                  false,
+              destinations: const [
+                // Daftar menu navigasi yang tersedia
+                // Item menu pertama
+                NavigationRailDestination(
+                  icon: Icon(Icons.home), // 🏠 Icon menu Home
+                  label: Text('Home'), // Teks label menu Home
+                ),
+                // Item menu kedua
+                NavigationRailDestination(
+                  icon: Icon(Icons.favorite), // ❤️ Icon menu Favorit
+                  label: Text('Favorites'), // Teks label menu Favorit
+                ),
+              ],
+              selectedIndex:
+                  0, // Index menu yang aktif (0 = Home, 1 = Favorites)
+              onDestinationSelected: (value) {
+                // Fungsi yang dipanggil saat menu diklik
+                print(
+                    'selected: $value'); // Menampilkan index menu yang dipilih di console
+              },
+            ),
+          ),
+          // Expanded = Widget yang mengisi semua ruang kosong di dalam parent
+          Expanded(
+            child: Container(
+              // Container = Widget serbaguna untuk dekorasi dan layout
+              color: Theme.of(context)
+                  .colorScheme
+                  .primaryContainer, // Warna background mengikuti tema aplikasi
+              child: const GeneratorPage(), // Menampilkan halaman/konten utama
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class GeneratorPage extends StatelessWidget {
+  // tanpa constructor ini dart akan memberikan warning:
+  //  Constructors for public widgets should have a named 'key' parameter.
+  // setelah di berikan constructor tambahkan const ketika memanggilnya:
+  // child: const GeneratorPage(),
+  const GeneratorPage({super.key});
 
   @override
   // Setiap widget menentukan metode build() yang dipanggil secara otomatis-
@@ -91,59 +152,54 @@ class MyHomePage extends StatelessWidget {
     var pair = appState.current;
 
     IconData icon;
+    // icon logic: jika pair ada di List favorite:
+    // icon favorite = fill; jika tidak, icon favorite = border
     if (appState.favorites.contains(pair)) {
       icon = Icons.favorite;
     } else {
       icon = Icons.favorite_border;
     }
-    // Setiap metode build harus menampilkan widget atau (yang lebih umum)-
-    // pohon widget bertingkat. Dalam hal ini, widget tingkat tertinggi adalah Scaffold.
-    // ini adalah widget yang berguna dan dapat ditemukan di sebagian besar-
-    // aplikasi Flutter di dunia nyata.
-    return Scaffold(
-      // Column adalah salah satu widget tata letak paling dasar pada Flutter.
-      // Widget tata letak ini mengambil sejumlah turunan dan menempatkannya pada-
-      // kolom dari atas ke bawah. Secara default, kolom menempatkan-
-      // turunan-turunannya secara visual di bagian atas.
-      body: Center(
-        child: Column(
-          // widget untuk men-center kan turunan-turunannya
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // BigCard adalah extracted widget dari widget Text
-            BigCard(pair: pair), // Text diubah ke class BigCard (refactor)
 
-            const SizedBox(height: 10),
+    return Center(
+      child: Column(
+        // widget untuk men-center kan turunan-turunannya
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // BigCard adalah extracted widget dari widget Text
+          BigCard(pair: pair), // Text diubah ke class BigCard (refactor)
 
-            Row(
-              // Row hanya mengambil ruang horizontal yang diperlukan (selebar children-nya).
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // button dengan icon
-                ElevatedButton.icon(
+          const SizedBox(height: 10), // spacer
+
+          Row(
+            // Row hanya mengambil ruang horizontal yang diperlukan (selebar children-nya).
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // button dengan icon
+              ElevatedButton.icon(
+                onPressed: () {
+                  // toggle favorite
+                  appState.toggleFavorite();
+                },
+                icon: Icon(icon),
+                label: const Text('Like'),
+              ),
+
+              const SizedBox(width: 10), // spacer
+
+              // Next button
+              ElevatedButton(
                   onPressed: () {
-                    appState.toggleFavorite();
+                    appState
+                        .getNext(); // alih-alih print, ubah ke getNext agar word-pair berubah
                   },
-                  icon: Icon(icon),
-                  label: const Text('Like'),
-                ),
-
-                const SizedBox(width: 10),
-
-                ElevatedButton(
-                    onPressed: () {
-                      appState
-                          .getNext(); // alih-alih print, ubah ke getNext agar word-pair berubah
-                    },
-                    child: const Text('Next')),
-              ],
-            )
-            // Koma ini tidak harus ada, karena children adalah anggota terakhir
-            // (dan juga satu-satunya) dari daftar parameter Column ini.
-            // Namun, menggunakan koma di akhir umumnya adalah ide yang bagus:
-            // koma di akhir membuat penambahan anggota menjadi mudah.
-          ],
-        ),
+                  child: const Text('Next')),
+            ],
+          )
+          // Koma ini tidak harus ada, karena children adalah anggota terakhir
+          // (dan juga satu-satunya) dari daftar parameter Column ini.
+          // Namun, menggunakan koma di akhir umumnya adalah ide yang bagus:
+          // koma di akhir membuat penambahan anggota menjadi mudah.
+        ],
       ),
     );
   }
