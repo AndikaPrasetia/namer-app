@@ -1,172 +1,156 @@
-// import 'package:flutter/material.dart';
-
-// void main() {
-//   runApp(const MyApp());
-// }
-
-// class MyApp extends StatelessWidget {
-//   const MyApp({super.key});
-
-//   // This widget is the root of your application.
-//   @override
-//   Widget build(BuildContext context) {
-//     return MaterialApp(
-//       title: 'Flutter Demo',
-//       theme: ThemeData(
-//         // This is the theme of your application.
-//         //
-//         // TRY THIS: Try running your application with "flutter run". You'll see
-//         // the application has a purple toolbar. Then, without quitting the app,
-//         // try changing the seedColor in the colorScheme below to Colors.green
-//         // and then invoke "hot reload" (save your changes or press the "hot
-//         // reload" button in a Flutter-supported IDE, or press "r" if you used
-//         // the command line to start the app).
-//         //
-//         // Notice that the counter didn't reset back to zero; the application
-//         // state is not lost during the reload. To reset the state, use hot
-//         // restart instead.
-//         //
-//         // This works for code too, not just values: Most code changes can be
-//         // tested with just a hot reload.
-//         colorScheme: ColorScheme.fromSeed(
-//           seedColor: const Color.fromARGB(255, 125, 219, 167),
-//         ),
-//       ),
-//       home: const MyHomePage(title: 'Flutter Demo Home Page'),
-//     );
-//   }
-// }
-
-// class MyHomePage extends StatefulWidget {
-//   const MyHomePage({super.key, required this.title});
-
-//   // This widget is the home page of your application. It is stateful, meaning
-//   // that it has a State object (defined below) that contains fields that affect
-//   // how it looks.
-
-//   // This class is the configuration for the state. It holds the values (in this
-//   // case the title) provided by the parent (in this case the App widget) and
-//   // used by the build method of the State. Fields in a Widget subclass are
-//   // always marked "final".
-
-//   final String title;
-
-//   @override
-//   State<MyHomePage> createState() => _MyHomePageState();
-// }
-
-// class _MyHomePageState extends State<MyHomePage> {
-//   int _counter = 0;
-
-//   void _incrementCounter() {
-//     setState(() {
-//       // This call to setState tells the Flutter framework that something has
-//       // changed in this State, which causes it to rerun the build method below
-//       // so that the display can reflect the updated values. If we changed
-//       // _counter without calling setState(), then the build method would not be
-//       // called again, and so nothing would appear to happen.
-//       _counter++;
-//     });
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     // This method is rerun every time setState is called, for instance as done
-//     // by the _incrementCounter method above.
-//     //
-//     // The Flutter framework has been optimized to make rerunning build methods
-//     // fast, so that you can just rebuild anything that needs updating rather
-//     // than having to individually change instances of widgets.
-//     return Scaffold(
-//       appBar: AppBar(
-//         // TRY THIS: Try changing the color here to a specific color (to
-//         // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-//         // change color while the other colors stay the same.
-//         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-//         // Here we take the value from the MyHomePage object that was created by
-//         // the App.build method, and use it to set our appbar title.
-//         title: Text(widget.title),
-//       ),
-//       body: Center(
-//         // Center is a layout widget. It takes a single child and positions it
-//         // in the middle of the parent.
-//         child: Column(
-//           // Column is also a layout widget. It takes a list of children and
-//           // arranges them vertically. By default, it sizes itself to fit its
-//           // children horizontally, and tries to be as tall as its parent.
-//           //
-//           // Column has various properties to control how it sizes itself and
-//           // how it positions its children. Here we use mainAxisAlignment to
-//           // center the children vertically; the main axis here is the vertical
-//           // axis because Columns are vertical (the cross axis would be
-//           // horizontal).
-//           //
-//           // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-//           // action in the IDE, or press "p" in the console), to see the
-//           // wireframe for each widget.
-//           mainAxisAlignment: MainAxisAlignment.center,
-//           children: <Widget>[
-//             const Text('You have pushed the button this many times:'),
-//             Text(
-//               '$_counter',
-//               style: Theme.of(context).textTheme.headlineMedium,
-//             ),
-//           ],
-//         ),
-//       ),
-//       floatingActionButton: FloatingActionButton(
-//         onPressed: _incrementCounter,
-//         tooltip: 'Increment',
-//         child: const Icon(Icons.add),
-//       ), // This trailing comma makes auto-formatting nicer for build methods.
-//     );
-//   }
-// }
-
+import 'package:english_words/english_words.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 
-void main() => runApp(const MyApp());
+// fungsi ini hanya memberi tahu Flutter untuk
+// menjalankan aplikasi yang ditentukan pada MyApp.
+void main() {
+  runApp(const MyApp());
+}
 
+// Kode pada MyApp menyusun keseluruhan aplikasi.
+// Kode ini membuat status seluruh aplikasi,
+// memberi nama aplikasi, menentukan tema visual,
+// dan mengatur widget "home"—titik awal aplikasi Anda.
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
+  // Widget adalah elemen tempat Anda membangun setiap aplikasi Flutter.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(title: 'Ping Demo', home: const PingPage());
-  }
-}
+    // Status/State dibuat dan disediakan untuk seluruh aplikasi-
+    // menggunakan ChangeNotifierProvider. Hal ini memungkinkan widget-
+    // mana pun pada aplikasi untuk mendapatkan status.
 
-class PingPage extends StatefulWidget {
-  const PingPage({super.key});
-
-  @override
-  State<PingPage> createState() => _PingPageState();
-}
-
-class _PingPageState extends State<PingPage> {
-  String _result = 'tekan tombol';
-
-  Future<void> _ping() async {
-    final url = Uri.parse('http://10.0.2.2:8080/api/ping'); // Android emulator
-    // untuk device fisik/localhost lain, ganti IP komputer host
-    try {
-      final res = await http.get(url);
-      setState(() => _result = res.body);
-    } catch (e) {
-      setState(() => _result = e.toString());
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Ping')),
-      body: Center(child: Text(_result)),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _ping,
-        child: const Icon(Icons.network_ping),
+    // MyAppState disediakan untuk seluruh widget dalam aplikasi
+    // menggunakan ChangeNotifierProvider. Hal ini memungkinkan widget mana pun
+    // yang berada di dalam subtree ini (yaitu seluruh aplikasi) untuk mengakses status.
+    return ChangeNotifierProvider(
+      create: (context) => MyAppState(),
+      child: MaterialApp(
+        title: 'Namer App',
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
+        ),
+        home: const MyHomePage(),
       ),
     );
   }
 }
+
+// MyAppState menjelaskan data yang diperlukan oleh aplikasi ini-
+// agar berjalan dengan baik.
+
+// Class status memperluas/extends ChangeNotifier,
+// artinya ini dapat memberi tahu kode lain tentang perubahannya sendiri.
+// Misalnya, jika pasangan kata saat ini berubah, beberapa widget
+// dalam aplikasi perlu mengetahuinya.
+class MyAppState extends ChangeNotifier {
+  var current = WordPair.random();
+
+  // Metode getNext() menetapkan ulang current dengan WordPair acak baru.
+  // Metode ini juga memanggil notifyListeners()(metode ChangeNotifier)-
+  // yang memastikan bahwa semua orang yang melihat MyAppState diberi tahu.
+  void getNext() {
+    current = WordPair.random();
+    // Memberitahu semua pendengar (widget yang watch) bahwa state telah berubah.
+    notifyListeners();
+  }
+}
+
+// MyHomePage akan mendengarkan (watch) perubahan pada MyAppState.
+class MyHomePage extends StatelessWidget {
+  const MyHomePage({super.key});
+
+  @override
+  // Setiap widget menentukan metode build() yang dipanggil secara otomatis-
+  // setiap kali kondisi widget berubah agar widget selalu dalam kondisi terbaru.
+  Widget build(BuildContext context) {
+    // MyHomePage melacak perubahan terhadap status aplikasi-
+    // saat ini menggunakan metode watch.
+    // Jika MyAppState berubah (karena notifyListeners dipanggil),
+    // maka MyHomePage akan rebuild untuk menampilkan state yang baru.
+    var appState = context.watch<MyAppState>();
+    // [pair] ini meng-assign appState, dan mengakses satu-satunya-
+    // property dari class tersebut, [current] (yang merupakan WordPair).
+    var pair = appState.current;
+
+    // Setiap metode build harus menampilkan widget atau (yang lebih umum)-
+    // pohon widget bertingkat. Dalam hal ini, widget tingkat tertinggi adalah Scaffold.
+    // ini adalah widget yang berguna dan dapat ditemukan di sebagian besar-
+    // aplikasi Flutter di dunia nyata.
+    return Scaffold(
+      // Column adalah salah satu widget tata letak paling dasar pada Flutter.
+      // Widget tata letak ini mengambil sejumlah turunan dan menempatkannya pada-
+      // kolom dari atas ke bawah. Secara default, kolom menempatkan-
+      // turunan-turunannya secara visual di bagian atas.
+      body: Column(
+        children: [
+          // Anda mengubah widget Text ini pada langkah pertama.
+          const Text('A random AWESOME idea:'),
+          // BigCard adalah extracted widget dari widget Text
+          BigCard(pair: pair), // Text diubah ke class BigCard (refactor)
+          ElevatedButton(
+              onPressed: () {
+                appState
+                    .getNext(); // alih-alih print, ubah ke getNext agar word-pair berubah
+              },
+              child: const Text('Next'))
+          // Perhatikan bagaimana kode Flutter banyak menggunakan koma di akhir.
+          // Koma ini tidak harus ada, karena children adalah anggota terakhir
+          // (dan juga satu-satunya) dari daftar parameter Column ini. Namun,
+          // menggunakan koma di akhir umumnya adalah ide yang bagus:
+          // koma di akhir membuat penambahan anggota menjadi mudah,
+          // dan koma di akhir juga berfungsi sebagai petunjuk bagi pemformat
+          // otomatis Dart untuk meletakkan baris baru.
+        ],
+      ),
+    );
+  }
+}
+
+// Pada menu Refactor, pilih Extract Widget.
+// Tetapkan nama, seperti BigCard, lalu klik Enter.
+// Tindakan ini secara otomatis membuat class baru, BigCard,
+// di akhir file saat ini. Class tersebut akan terlihat seperti berikut:
+class BigCard extends StatelessWidget {
+  const BigCard({
+    super.key,
+    required this.pair,
+  });
+
+  final WordPair pair;
+
+  @override
+  Widget build(BuildContext context) {
+    // 🎨 MENGAMBIL TEMA APLIKASI
+    final theme = Theme.of(context);
+
+    // ✨ MENGAMBIL STYLE TEXT BESAR DARI TEMA & UBAH WARNA
+    // displayMedium = style untuk text besar penting
+    // copyWith(color) = salin style tapi ganti warna
+    // ! = yakinin Dart kalau style ini tidak null
+    // onPrimary = warna yang kontras dengan primary color
+    final style = theme.textTheme.displayMedium!
+        .copyWith(color: theme.colorScheme.onPrimary);
+
+    // 🃏 CARD DENGAN WARNA PRIMARY THEME
+    return Card(
+      color: theme.colorScheme.primary, // Background color dari tema
+      child: Padding(
+        padding: const EdgeInsets.all(20), // Jarak dalam 20px
+        child: Text(
+          pair.asCamelCase,
+          style: style, // Terapkan style yang sudah dibuat
+        ),
+      ),
+    );
+  }
+}
+
+// Alur kode singkat:
+// 1. Aplikasi dimulai dengan MyApp yang menyediakan MyAppState.
+// 2. MyHomePage menampilkan WordPair saat ini dari MyAppState.
+// 3. Ketika tombol "Next" ditekan, memanggil getNext yang mengubah state-
+//    dan memicu rebuild MyHomePage, sehingga menampilkan WordPair yang baru.
