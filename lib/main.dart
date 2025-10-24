@@ -34,6 +34,7 @@ class MyApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
         ),
         home: const MyHomePage(),
+        debugShowCheckedModeBanner: false,
       ),
     );
   }
@@ -85,26 +86,29 @@ class MyHomePage extends StatelessWidget {
       // Widget tata letak ini mengambil sejumlah turunan dan menempatkannya pada-
       // kolom dari atas ke bawah. Secara default, kolom menempatkan-
       // turunan-turunannya secara visual di bagian atas.
-      body: Column(
-        children: [
-          // Anda mengubah widget Text ini pada langkah pertama.
-          const Text('A random AWESOME idea:'),
-          // BigCard adalah extracted widget dari widget Text
-          BigCard(pair: pair), // Text diubah ke class BigCard (refactor)
-          ElevatedButton(
-              onPressed: () {
-                appState
-                    .getNext(); // alih-alih print, ubah ke getNext agar word-pair berubah
-              },
-              child: const Text('Next'))
-          // Perhatikan bagaimana kode Flutter banyak menggunakan koma di akhir.
-          // Koma ini tidak harus ada, karena children adalah anggota terakhir
-          // (dan juga satu-satunya) dari daftar parameter Column ini. Namun,
-          // menggunakan koma di akhir umumnya adalah ide yang bagus:
-          // koma di akhir membuat penambahan anggota menjadi mudah,
-          // dan koma di akhir juga berfungsi sebagai petunjuk bagi pemformat
-          // otomatis Dart untuk meletakkan baris baru.
-        ],
+      body: Center(
+        child: Column(
+        // widget untuk men-center kan turunan-turunannya
+        mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // BigCard adalah extracted widget dari widget Text
+            BigCard(pair: pair), // Text diubah ke class BigCard (refactor)
+            const SizedBox(height: 10),
+            ElevatedButton(
+                onPressed: () {
+                  appState
+                      .getNext(); // alih-alih print, ubah ke getNext agar word-pair berubah
+                },
+                child: const Text('Next'))
+            // Perhatikan bagaimana kode Flutter banyak menggunakan koma di akhir.
+            // Koma ini tidak harus ada, karena children adalah anggota terakhir
+            // (dan juga satu-satunya) dari daftar parameter Column ini. Namun,
+            // menggunakan koma di akhir umumnya adalah ide yang bagus:
+            // koma di akhir membuat penambahan anggota menjadi mudah,
+            // dan koma di akhir juga berfungsi sebagai petunjuk bagi pemformat
+            // otomatis Dart untuk meletakkan baris baru.
+          ],
+        ),
       ),
     );
   }
@@ -141,8 +145,9 @@ class BigCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(20), // Jarak dalam 20px
         child: Text(
-          pair.asCamelCase,
+          pair.asLowerCase,
           style: style, // Terapkan style yang sudah dibuat
+          semanticsLabel: "${pair.first} ${pair.second}",
         ),
       ),
     );
