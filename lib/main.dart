@@ -73,7 +73,7 @@ class MyAppState extends ChangeNotifier {
   }
 }
 
-class MyHomePage extends StatelessWidget {
+class MyHomePage extends StatefulWidget {
   // tanpa constructor ini dart akan memberikan warning:
   //  Constructors for public widgets should have a named 'key' parameter.
   // setelah di berikan constructor tambahkan const ketika memanggilnya:
@@ -81,56 +81,102 @@ class MyHomePage extends StatelessWidget {
   const MyHomePage({super.key});
 
   @override
+  State<MyHomePage> createState() => _MyHomePageState();
+}
+
+class _MyHomePageState extends State<MyHomePage> {
+  // STATE: Variabel ini menyimpan index menu yang aktif
+  // Nilainya dapat berubah selama lifecycle widget
+  var selectedIndex = 0;
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Row(
-        children: [
-          // SafeArea = Widget yang membuat child-nya aman dari notch/area-
-          // yang tidak bisa diakses di perangkat
-          SafeArea(
-            // NavigationRail = Sidebar navigasi vertikal (seperti di aplikasi Gmail)
-            child: NavigationRail(
-              extended:
-                  // false = Mode mini/compact (hanya icon), true = mode diperlebar (icon + teks)
-                  false,
-              destinations: const [
-                // Daftar menu navigasi yang tersedia
-                // Item menu pertama
-                NavigationRailDestination(
-                  icon: Icon(Icons.home), // 🏠 Icon menu Home
-                  label: Text('Home'), // Teks label menu Home
-                ),
-                // Item menu kedua
-                NavigationRailDestination(
-                  icon: Icon(Icons.favorite), // ❤️ Icon menu Favorit
-                  label: Text('Favorites'), // Teks label menu Favorit
-                ),
-              ],
-              selectedIndex:
-                  0, // Index menu yang aktif (0 = Home, 1 = Favorites)
-              onDestinationSelected: (value) {
-                // Fungsi yang dipanggil saat menu diklik
-                print(
-                    'selected: $value'); // Menampilkan index menu yang dipilih di console
-              },
+    // var baru bertipe Widget
+    Widget page;
+    // menetapkan layar untuk page, berdasarkan nilai saat ini pada [selectedIndex]
+    switch (selectedIndex) {
+      case 0:
+        page = const GeneratorPage();
+        break;
+      case 1:
+        page = const Placeholder();
+        break;
+      default:
+        // jika index bukan 0 dan 1
+        throw UnimplementedError('no widget for $selectedIndex');
+    }
+
+    return LayoutBuilder(builder: (context, constraints) {
+      return Scaffold(
+        body: Row(
+          children: [
+            // SafeArea = Widget yang membuat child-nya aman dari notch/area-
+            // yang tidak bisa diakses di perangkat
+            SafeArea(
+              // NavigationRail = Sidebar navigasi vertikal (seperti di aplikasi Gmail)
+              child: NavigationRail(
+                  // navigasi dibuat responsive ketika lebih dari 600 pixel
+                  extended: constraints.maxWidth >= 600,
+                  destinations: const [
+                    // Daftar menu navigasi yang tersedia
+                    // Item menu pertama
+                    NavigationRailDestination(
+                      icon: Icon(Icons.home), // 🏠 Icon menu Home
+                      label: Text('Home'), // Teks label menu Home
+                    ),
+                    // Item menu kedua
+                    NavigationRailDestination(
+                      icon: Icon(Icons.favorite), // ❤️ Icon menu Favorit
+                      label: Text('Favorites'), // Teks label menu Favorit
+                    ),
+                  ],
+                  // PERUBAHAN PENTING: selectedIndex sekarang menggunakan variabel state
+                  // bukan nilai hard-coded (0) seperti sebelumnya
+                  selectedIndex: selectedIndex,
+
+                  // Saat callback onDestinationSelected dipanggil,
+                  // sebagai ganti hanya mencetak nilai baru ke konsol,
+                  // Anda menetapkan nilai tersebut ke selectedIndex di dalam-
+                  // panggilan setState(). Panggilan ini mirip dengan metode-
+                  // notifyListeners() yang digunakan sebelumnya—metode ini-
+                  // memastikan bahwa UI selalu diupdate.
+                  onDestinationSelected: (value) {
+                    // setState() memberitahu framework bahwa state telah berubah
+                    // dan widget perlu di-rebuild dengan nilai yang baru
+                    setState(() {
+                      selectedIndex = value; // Update state dengan index baru
+                    });
+                  }),
+
+              // Alur logic setelah perubahan:
+              // 1. User mengklik menu → onDestinationSelected terpanggil
+              // 2. selectedIndex diupdate dengan nilai baru
+              // 3. setState() memicu rebuild widget
+              // 4. build() method dipanggil kembali
+              // 5. NavigationRail menampilkan menu yang baru dipilih
             ),
-          ),
-          // Expanded = Widget yang mengisi semua ruang kosong di dalam parent
-          Expanded(
-            child: Container(
-              // Container = Widget serbaguna untuk dekorasi dan layout
-              color: Theme.of(context)
-                  .colorScheme
-                  .primaryContainer, // Warna background mengikuti tema aplikasi
-              child: const GeneratorPage(), // Menampilkan halaman/konten utama
+            // Expanded = Widget yang mengisi semua ruang kosong di dalam parent
+            Expanded(
+              child: Container(
+                // Container = Widget serbaguna untuk dekorasi dan layout
+                color: Theme.of(context)
+                    .colorScheme
+                    .primaryContainer, // Warna background mengikuti tema aplikasi
+                // CATATAN: GeneratorPage masih const, tapi bisa diubah
+                // untuk menampilkan konten berbeda berdasarkan selectedIndex
+                child: page, // Menampilkan halaman-halaman
+              ),
             ),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    });
   }
 }
 
+// MyHomePage diekstrak ke dalam widget baru, GeneratorPage.
+// Satu-satunya bagian dari widget MyHomePage lama yang tidak
+// diekstrak adalah Scaffold.
 class GeneratorPage extends StatelessWidget {
   // tanpa constructor ini dart akan memberikan warning:
   //  Constructors for public widgets should have a named 'key' parameter.
@@ -245,8 +291,62 @@ class BigCard extends StatelessWidget {
   }
 }
 
-// Alur kode singkat:
-// 1. Aplikasi dimulai dengan MyApp yang menyediakan MyAppState.
-// 2. MyHomePage menampilkan WordPair saat ini dari MyAppState.
-// 3. Ketika tombol "Next" ditekan, memanggil getNext yang mengubah state-
-//    dan memicu rebuild MyHomePage, sehingga menampilkan WordPair yang baru.
+// 🎯 ALUR APLIKASI LENGKAP:
+
+// 1. 🚀 START: main() → runApp(MyApp())
+//    - Aplikasi Flutter dimulai
+
+// 2. 🏗️  SETUP: MyApp (StatelessWidget)
+//    - Sediakan MyAppState ke seluruh app via ChangeNotifierProvider
+//    - Set tema global (Material3, colorScheme green)
+//    - Tentukan MyHomePage sebagai home screen
+
+// 3. 📊 STATE MANAGEMENT: MyAppState (ChangeNotifier)
+//    - Kelola data: current WordPair & favorites list
+//    - Method: getNext() → ganti kata, toggleFavorite() → toggle favorites
+//    - notifyListeners() → trigger UI update ke widget yang watch
+
+// 4. 🏠 HOME SCREEN: MyHomePage (StatefulWidget)
+//    - Kelola navigation state (selectedIndex)
+//    - LayoutBuilder → responsive design berdasarkan screen size
+//    - NavigationRail → sidebar navigation
+//    - SetState() → update selectedIndex & trigger rebuild
+
+// 5. 🔄 NAVIGATION FLOW:
+//    User tap menu → onDestinationSelected → setState() → rebuild →
+//    switch(selectedIndex) → tampilkan page yang sesuai
+
+// 6. 📄 PAGES:
+//    - GeneratorPage (index 0): Tampilkan random words + favorit functionality
+//    - Placeholder (index 1): Halaman favorites (belum diimplementasi)
+
+// 7. 🎴 GENERATOR PAGE:
+//    - Watch MyAppState → auto-update ketika state berubah
+//    - Tampilkan BigCard dengan WordPair current
+//    - Like button: toggleFavorite() → update icon & favorites list
+//    - Next button: getNext() → ganti ke word random baru
+
+// 8. 🃏 BIG CARD WIDGET:
+//    - Stateless widget untuk menampilkan WordPair dengan styling
+//    - Gunakan Theme data untuk konsistensi visual
+//    - Card dengan primary color, text dengan onPrimary color
+
+// 9. 💫 REACTIVE UPDATES:
+//    - context.watch() → subscribe ke state changes
+//    - notifyListeners() → notify semua subscribers
+//    - setState() → rebuild stateful widget
+//    - Hot reload → developer bisa lihat changes instantly
+
+// 10. 🎨 UI/UX:
+//     - Responsive: NavigationRail extended/compact berdasarkan screen width
+//     - Theming: Consistent colors & typography menggunakan ThemeData
+//     - Accessibility: semanticsLabel untuk screen readers
+//     - Visual Feedback: Icon favorit berubah berdasarkan state
+
+// 🔁 CYCLE: User berinteraksi → State berubah → UI update → Repeat...
+
+// USER ACTION → STATE CHANGE → UI UPDATE
+//     ↓           ↓           ↓
+// Tap "Next" → getNext() → BigCard update
+// Tap "Like" → toggleFavorite() → Icon update + Favorites list
+// Tap Menu → setState() → Page switch
