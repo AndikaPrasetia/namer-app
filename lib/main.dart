@@ -99,14 +99,21 @@ class _MyHomePageState extends State<MyHomePage> {
         page = const GeneratorPage();
         break;
       case 1:
-        page = const Placeholder();
+        page = const FavoritesPage();
         break;
       default:
         // jika index bukan 0 dan 1
         throw UnimplementedError('no widget for $selectedIndex');
     }
 
+    // 🎯 LAYOUTBUILDER: Widget yang responsive terhadap ukuran parent
+    // - Membangun UI berdasarkan constraints (batasan ukuran) yang diberikan parent
+    // - constraints berisi maxWidth/maxHeight yang tersedia untuk widget ini
     return LayoutBuilder(builder: (context, constraints) {
+      // 📏 CONSTRAINTS: Object yang berinfo ukuran maksimal yang tersedia
+      // - constraints.maxWidth = lebar maksimal yang bisa digunakan
+      // - constraints.maxHeight = tinggi maksimal yang bisa digunakan
+      // - Di sini kita gunakan maxWidth untuk menentukan extended NavigationRail
       return Scaffold(
         body: Row(
           children: [
@@ -117,17 +124,23 @@ class _MyHomePageState extends State<MyHomePage> {
               child: NavigationRail(
                   // navigasi dibuat responsive ketika lebih dari 600 pixel
                   extended: constraints.maxWidth >= 600,
-                  destinations: const [
+                  destinations: [
                     // Daftar menu navigasi yang tersedia
                     // Item menu pertama
                     NavigationRailDestination(
-                      icon: Icon(Icons.home), // 🏠 Icon menu Home
-                      label: Text('Home'), // Teks label menu Home
+                      icon: const Icon(Icons.home), // 🏠 Icon menu Home
+                      label: Text('Home',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium), // Teks label menu Home
                     ),
                     // Item menu kedua
                     NavigationRailDestination(
-                      icon: Icon(Icons.favorite), // ❤️ Icon menu Favorit
-                      label: Text('Favorites'), // Teks label menu Favorit
+                      icon: const Icon(Icons.favorite), // ❤️ Icon menu Favorit
+                      label: Text('Favorites',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium), // Teks label menu Favorit
                     ),
                   ],
                   // PERUBAHAN PENTING: selectedIndex sekarang menggunakan variabel state
@@ -241,12 +254,73 @@ class GeneratorPage extends StatelessWidget {
                   child: const Text('Next')),
             ],
           )
-          // Koma ini tidak harus ada, karena children adalah anggota terakhir
-          // (dan juga satu-satunya) dari daftar parameter Column ini.
-          // Namun, menggunakan koma di akhir umumnya adalah ide yang bagus:
-          // koma di akhir membuat penambahan anggota menjadi mudah.
         ],
       ),
+    );
+  }
+}
+
+class FavoritesPage extends StatelessWidget {
+  const FavoritesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    var appState = context.watch<MyAppState>();
+    final theme = Theme.of(context);
+
+    // 🎨 DEFINE STYLES UNTUK BERBAGAI TEXT
+    final headerStyle = theme.textTheme.headlineSmall!.copyWith(
+      color: theme.colorScheme.onSurface, // Warna sesuai background theme
+    );
+
+    final emptyStateStyle = theme.textTheme.titleLarge!.copyWith(
+      color: theme.colorScheme.onSurface, // Warna untuk text di card
+    );
+
+    final listItemStyle = theme.textTheme.bodyLarge!.copyWith(
+      color: theme.colorScheme.onSurface,
+    );
+
+    // 🔍 LOGIC JIKA FAVORITE MASIH KOSONG
+    if (appState.favorites.isEmpty) {
+      return Center(
+        child: Card(
+          color: theme.colorScheme.surface, // Background card sesuai tema
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(
+              'No favorites yet',
+              style: emptyStateStyle, // ✅ TERAPKAN STYLE YANG SUDAH DIBUAT
+            ),
+          ),
+        ),
+      );
+    }
+
+    // 📜 LISTVIEW = COLUMN YANG BISA DI-SCROLL
+    return ListView(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text(
+            'You have ${appState.favorites.length} favorites:', // ✅ PERBAIKI STRING CONCATENATION
+            style: headerStyle, // ✅ TERAPKAN STYLE HEADER
+          ),
+        ),
+        for (var pair in appState.favorites)
+          // 🎯 MEMBUAT LIST DENGAN FOR-LOOP
+          ListTile(
+            leading: Icon(
+              Icons.favorite,
+              color:
+                  theme.colorScheme.primary, // ✅ WARNA ICON MENGGUNAKAN THEME
+            ),
+            title: Text(
+              pair.asLowerCase,
+              style: listItemStyle, // ✅ TERAPKAN STYLE UNTUK LIST ITEM
+            ),
+          ),
+      ],
     );
   }
 }
