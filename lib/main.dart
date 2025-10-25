@@ -31,7 +31,7 @@ class MyApp extends StatelessWidget {
         title: 'Namer App',
         theme: ThemeData(
           useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
+          colorScheme: ColorScheme.fromSeed(seedColor: Colors.greenAccent),
         ),
         home: const MyHomePage(),
         debugShowCheckedModeBanner: false,
@@ -50,26 +50,49 @@ class MyApp extends StatelessWidget {
 class MyAppState extends ChangeNotifier {
   var current = WordPair.random();
 
-  // Metode getNext() menetapkan ulang current dengan WordPair acak baru.
-  // Metode ini juga memanggil notifyListeners()(metode ChangeNotifier)-
-  // yang memastikan bahwa semua orang yang melihat MyAppState diberi tahu.
+  // 📜 HISTORY: Menyimpan riwayat semua WordPair yang pernah ditampilkan
+  // - List kosong yang akan diisi dengan WordPair
+  // - insert(0, current) menambah di index 0 (atas) untuk urutan terbaru → terlama
+  var history = <WordPair>[];
+
+  // 🔑 HISTORY LIST KEY: GlobalKey untuk mengontrol AnimatedList
+  // - Digunakan untuk koordinasi antara data dan animasi di UI
+  // - Optional (bisa null) untuk handle kasus where key belum di-assign
+  GlobalKey? historyListKey;
+
   void getNext() {
+    // 📥 TAMBAH KE HISTORY: Simpan current word sebelum ganti
+    history.insert(0, current);
+
+    // 🎬 ANIMATED LIST: Dapatkan state AnimatedList untuk trigger animasi
+    var animatedList = historyListKey?.currentState as AnimatedListState?;
+    animatedList?.insertItem(0); // 🎪 Trigger animasi insert item di index 0
+
+    // 🔄 GENERATE WORD BARU
     current = WordPair.random();
-    // Memberitahu semua pendengar (widget yang watch) bahwa state telah berubah.
-    notifyListeners();
+    notifyListeners(); // 📢 Trigger UI update
   }
 
   // 💾 LIST FAVORITES: Menyimpan WordPair yang difavoritkan user
   var favorites = <WordPair>[];
 
   // ♥️ TOGGLE FAVORITE: Tambah/hapus current word dari favorites
-  void toggleFavorite() {
-    if (favorites.contains(current)) {
-      favorites.remove(current); // 🗑️ Remove if already favorited
+  void toggleFavorite([WordPair? pair]) {
+    pair = pair ?? current;
+    if (favorites.contains(pair)) {
+      favorites.remove(pair); // 🗑️ Remove if already favorited
     } else {
-      favorites.add(current); // ⭐ Add to favorites if not
+      favorites.add(pair); // ⭐ Add to favorites if not
     }
     notifyListeners(); // 🔄 Trigger UI update
+  }
+
+  // 🗑️ REMOVE FAVORITE: Method baru untuk hapus favorite secara manual
+  // - Dipanggil dari FavoritesPage saat user hapus item
+  // - Parameter WordPair menentukan item mana yang dihapus
+  void removeFavorite(WordPair pair) {
+    favorites.remove(pair);
+    notifyListeners(); // 📢 Trigger update di FavoritesPage
   }
 }
 
@@ -85,15 +108,12 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  // STATE: Variabel ini menyimpan index menu yang aktif
-  // Nilainya dapat berubah selama lifecycle widget
   var selectedIndex = 0;
 
   @override
   Widget build(BuildContext context) {
-    // var baru bertipe Widget
-    Widget page;
     // menetapkan layar untuk page, berdasarkan nilai saat ini pada [selectedIndex]
+    Widget page;
     switch (selectedIndex) {
       case 0:
         page = const GeneratorPage();
@@ -101,89 +121,113 @@ class _MyHomePageState extends State<MyHomePage> {
       case 1:
         page = const FavoritesPage();
         break;
+      // jika index bukan 0 dan 1
       default:
-        // jika index bukan 0 dan 1
         throw UnimplementedError('no widget for $selectedIndex');
     }
 
-    // 🎯 LAYOUTBUILDER: Widget yang responsive terhadap ukuran parent
-    // - Membangun UI berdasarkan constraints (batasan ukuran) yang diberikan parent
-    // - constraints berisi maxWidth/maxHeight yang tersedia untuk widget ini
-    return LayoutBuilder(builder: (context, constraints) {
-      // 📏 CONSTRAINTS: Object yang berinfo ukuran maksimal yang tersedia
-      // - constraints.maxWidth = lebar maksimal yang bisa digunakan
-      // - constraints.maxHeight = tinggi maksimal yang bisa digunakan
-      // - Di sini kita gunakan maxWidth untuk menentukan extended NavigationRail
-      return Scaffold(
-        body: Row(
-          children: [
-            // SafeArea = Widget yang membuat child-nya aman dari notch/area-
-            // yang tidak bisa diakses di perangkat
-            SafeArea(
-              // NavigationRail = Sidebar navigasi vertikal (seperti di aplikasi Gmail)
-              child: NavigationRail(
-                  // navigasi dibuat responsive ketika lebih dari 600 pixel
-                  extended: constraints.maxWidth >= 600,
-                  destinations: [
-                    // Daftar menu navigasi yang tersedia
-                    // Item menu pertama
-                    NavigationRailDestination(
-                      icon: const Icon(Icons.home), // 🏠 Icon menu Home
-                      label: Text('Home',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium), // Teks label menu Home
-                    ),
-                    // Item menu kedua
-                    NavigationRailDestination(
-                      icon: const Icon(Icons.favorite), // ❤️ Icon menu Favorit
-                      label: Text('Favorites',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium), // Teks label menu Favorit
-                    ),
-                  ],
-                  // PERUBAHAN PENTING: selectedIndex sekarang menggunakan variabel state
-                  // bukan nilai hard-coded (0) seperti sebelumnya
-                  selectedIndex: selectedIndex,
+    // 🎨 COLOR SCHEME: Akses tema warna aplikasi sekali untuk efisiensi
+    final colorScheme = Theme.of(context).colorScheme;
 
-                  // Saat callback onDestinationSelected dipanggil,
-                  // sebagai ganti hanya mencetak nilai baru ke konsol,
-                  // Anda menetapkan nilai tersebut ke selectedIndex di dalam-
-                  // panggilan setState(). Panggilan ini mirip dengan metode-
-                  // notifyListeners() yang digunakan sebelumnya—metode ini-
-                  // memastikan bahwa UI selalu diupdate.
-                  onDestinationSelected: (value) {
-                    // setState() memberitahu framework bahwa state telah berubah
-                    // dan widget perlu di-rebuild dengan nilai yang baru
-                    setState(() {
-                      selectedIndex = value; // Update state dengan index baru
-                    });
-                  }),
+    // 🎯 MAIN AREA: Widget reusable untuk area konten utama
+    // - ColoredBox: Container dengan warna background konsisten
+    // - AnimatedSwitcher: Animasi transisi halus saat ganti halaman
+    // - Duration 200ms: Transisi cepat dan responsive
+    var mainArea = ColoredBox(
+      color: colorScheme.surfaceVariant, // Warna background dari tema
+      child: AnimatedSwitcher(
+        duration:
+            const Duration(milliseconds: 200), // ⏱ Durasi animasi transisi
+        child: page, // 🎯 Halaman aktif (GeneratorPage/FavoritesPage)
+      ),
+    );
 
-              // Alur logic setelah perubahan:
-              // 1. User mengklik menu → onDestinationSelected terpanggil
-              // 2. selectedIndex diupdate dengan nilai baru
-              // 3. setState() memicu rebuild widget
-              // 4. build() method dipanggil kembali
-              // 5. NavigationRail menampilkan menu yang baru dipilih
-            ),
-            // Expanded = Widget yang mengisi semua ruang kosong di dalam parent
-            Expanded(
-              child: Container(
-                // Container = Widget serbaguna untuk dekorasi dan layout
-                color: Theme.of(context)
-                    .colorScheme
-                    .primaryContainer, // Warna background mengikuti tema aplikasi
-                // CATATAN: GeneratorPage masih const, tapi bisa diubah
-                // untuk menampilkan konten berbeda berdasarkan selectedIndex
-                child: page, // Menampilkan halaman-halaman
-              ),
-            ),
-          ],
-        ),
-      );
-    });
+    return Scaffold(
+      // 🎯 LAYOUTBUILDER: Widget yang responsive terhadap ukuran parent
+      // - Membangun UI berdasarkan constraints (batasan ukuran) yang diberikan parent
+      // - constraints berisi maxWidth/maxHeight yang tersedia untuk widget ini
+      body: LayoutBuilder(
+        // 📏 CONSTRAINTS: Object yang berinfo ukuran maksimal yang tersedia
+        // - constraints.maxWidth = lebar maksimal yang bisa digunakan
+        // - constraints.maxHeight = tinggi maksimal yang bisa digunakan
+        // - Di sini kita gunakan maxWidth untuk menentukan extended NavigationRail
+        builder: (context, constraints) {
+          // 📱 RESPONSIVE BREAKPOINT:
+          // - < 450px: Mobile layout dengan BottomNavigationBar
+          // - >= 450px: Desktop/Tablet layout dengan NavigationRail
+          if (constraints.maxWidth < 450) {
+            // 📱 MOBILE LAYOUT: Bottom navigation bar
+            return Column(
+              children: [
+                Expanded(child: mainArea), // 🎯 Area konten utama
+                // SafeArea = Widget yang membuat child-nya aman dari notch/area-
+                // yang tidak bisa diakses di perangkat
+                SafeArea(
+                  child: BottomNavigationBar(
+                    // elevation: 0,
+                    items: const [
+                      // Daftar menu navigasi yang tersedia
+                      // Item menu pertama
+                      BottomNavigationBarItem(
+                        icon: Icon(Icons.home), // 🏠 Icon menu Home
+                        label: 'Home',
+                      ),
+                      // Item menu kedua
+                      BottomNavigationBarItem(
+                        icon: Icon(Icons.favorite), // ❤️ Icon menu Favorit
+                        label: 'Favorites',
+                      ),
+                    ],
+                    currentIndex: selectedIndex,
+                    onTap: (value) {
+                      setState(() {
+                        selectedIndex = value; // 🔄 Update menu aktif
+                      });
+                    },
+                  ),
+                )
+              ],
+            );
+          } else {
+            // 💻 DESKTOP LAYOUT: Navigation rail sidebar
+            return Row(
+              children: [
+                SafeArea(
+                  child: NavigationRail(
+                    extended: constraints.maxWidth >=
+                        600, // 🔄 Extended mode untuk layar lebar
+                    destinations: const [
+                      NavigationRailDestination(
+                        icon: Icon(Icons.home),
+                        label: Text('Home'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.favorite),
+                        label: Text('Favorites'),
+                      ),
+                    ],
+                    selectedIndex: selectedIndex,
+                    // Saat callback onDestinationSelected dipanggil,
+                    // sebagai ganti hanya mencetak nilai baru ke konsol,
+                    // Anda menetapkan nilai tersebut ke selectedIndex di dalam-
+                    // panggilan setState(). Panggilan ini mirip dengan metode-
+                    // notifyListeners() yang digunakan sebelumnya—metode ini-
+                    // memastikan bahwa UI selalu diupdate.
+                    onDestinationSelected: (value) {
+                      setState(() {
+                        selectedIndex = value; // 🔄 Update menu aktif
+                      });
+                    },
+                  ),
+                ),
+                // Expanded = Widget yang mengisi semua ruang kosong di dalam parent
+                Expanded(child: mainArea), // 🎯 Area konten utama
+              ],
+            );
+          }
+        },
+      ),
+    );
   }
 }
 
@@ -224,6 +268,12 @@ class GeneratorPage extends StatelessWidget {
         // widget untuk men-center kan turunan-turunannya
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          const SizedBox(
+            height: 100, // Fixed height instead of flex: 3 expanded
+            child: HistoryListView(),
+          ),
+
+          const SizedBox(height: 10), // spacer
           // BigCard adalah extracted widget dari widget Text
           BigCard(pair: pair), // Text diubah ke class BigCard (refactor)
 
@@ -265,61 +315,49 @@ class FavoritesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    var theme = Theme.of(context);
     var appState = context.watch<MyAppState>();
-    final theme = Theme.of(context);
-
-    // 🎨 DEFINE STYLES UNTUK BERBAGAI TEXT
-    final headerStyle = theme.textTheme.headlineSmall!.copyWith(
-      color: theme.colorScheme.onSurface, // Warna sesuai background theme
-    );
-
-    final emptyStateStyle = theme.textTheme.titleLarge!.copyWith(
-      color: theme.colorScheme.onSurface, // Warna untuk text di card
-    );
-
-    final listItemStyle = theme.textTheme.bodyLarge!.copyWith(
-      color: theme.colorScheme.onSurface,
-    );
-
     // 🔍 LOGIC JIKA FAVORITE MASIH KOSONG
     if (appState.favorites.isEmpty) {
-      return Center(
-        child: Card(
-          color: theme.colorScheme.surface, // Background card sesuai tema
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Text(
-              'No favorites yet',
-              style: emptyStateStyle, // ✅ TERAPKAN STYLE YANG SUDAH DIBUAT
-            ),
-          ),
-        ),
+      return const Center(
+        child: Text('No favorites yet.'),
       );
     }
-
     // 📜 LISTVIEW = COLUMN YANG BISA DI-SCROLL
-    return ListView(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.all(20),
-          child: Text(
-            'You have ${appState.favorites.length} favorites:', // ✅ PERBAIKI STRING CONCATENATION
-            style: headerStyle, // ✅ TERAPKAN STYLE HEADER
+          padding: const EdgeInsets.all(30),
+          child: Text('You have '
+              '${appState.favorites.length} favorites:'),
+        ),
+        Expanded(
+          // Make better use of wide windows with a grid.
+          child: GridView(
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 400,
+              childAspectRatio: 400 / 80,
+            ),
+            children: [
+              for (var pair in appState.favorites)
+                ListTile(
+                  leading: IconButton(
+                    icon: const Icon(Icons.delete_outline,
+                        semanticLabel: 'Delete'),
+                    color: theme.colorScheme.primary,
+                    onPressed: () {
+                      appState.removeFavorite(pair);
+                    },
+                  ),
+                  title: Text(
+                    pair.asLowerCase,
+                    semanticsLabel: pair.asPascalCase,
+                  ),
+                ),
+            ],
           ),
         ),
-        for (var pair in appState.favorites)
-          // 🎯 MEMBUAT LIST DENGAN FOR-LOOP
-          ListTile(
-            leading: Icon(
-              Icons.favorite,
-              color:
-                  theme.colorScheme.primary, // ✅ WARNA ICON MENGGUNAKAN THEME
-            ),
-            title: Text(
-              pair.asLowerCase,
-              style: listItemStyle, // ✅ TERAPKAN STYLE UNTUK LIST ITEM
-            ),
-          ),
       ],
     );
   }
@@ -355,16 +393,83 @@ class BigCard extends StatelessWidget {
       color: theme.colorScheme.primary, // Background color dari tema
       child: Padding(
         padding: const EdgeInsets.all(20), // Jarak dalam 20px
-        child: Text(
-          pair.asLowerCase,
-          style: style, // Terapkan style yang sudah dibuat
-          semanticsLabel: "${pair.first} ${pair.second}",
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          child: MergeSemantics(
+            child: Wrap(children: [
+              Text(pair.first,
+                  style: style.copyWith(fontWeight: FontWeight.w200)),
+              Text(pair.second,
+                  style: style.copyWith(fontWeight: FontWeight.bold))
+            ]),
+          ),
         ),
       ),
     );
   }
 }
 
+class HistoryListView extends StatefulWidget {
+  const HistoryListView({Key? key}) : super(key: key);
+
+  @override
+  State<HistoryListView> createState() => _HistoryListViewState();
+}
+
+class _HistoryListViewState extends State<HistoryListView> {
+  /// Needed so that [MyAppState] can tell [AnimatedList] below to animate
+  /// new items.
+  final _key = GlobalKey();
+
+  /// Used to "fade out" the history items at the top, to suggest continuation.
+  static const Gradient _maskingGradient = LinearGradient(
+    // This gradient goes from fully transparent to fully opaque black...
+    colors: [Colors.transparent, Colors.black],
+    // ... from the top (transparent) to half (0.5) of the way to the bottom.
+    stops: [0.0, 0.5],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = context.watch<MyAppState>();
+    appState.historyListKey = _key;
+
+    return ShaderMask(
+      shaderCallback: (bounds) => _maskingGradient.createShader(bounds),
+      // This blend mode takes the opacity of the shader (i.e. our gradient)
+      // and applies it to the destination (i.e. our animated list).
+      blendMode: BlendMode.dstIn,
+      child: AnimatedList(
+        key: _key,
+        reverse: true,
+        padding: const EdgeInsets.only(top: 100),
+        initialItemCount: appState.history.length,
+        itemBuilder: (context, index, animation) {
+          final pair = appState.history[index];
+          return SizeTransition(
+            sizeFactor: animation,
+            child: Center(
+              child: TextButton.icon(
+                onPressed: () {
+                  appState.toggleFavorite(pair);
+                },
+                icon: appState.favorites.contains(pair)
+                    ? const Icon(Icons.favorite, size: 12)
+                    : const SizedBox(),
+                label: Text(
+                  pair.asLowerCase,
+                  semanticsLabel: pair.asPascalCase,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
 // 🎯 ALUR APLIKASI LENGKAP:
 
 // 1. 🚀 START: main() → runApp(MyApp())
@@ -372,7 +477,7 @@ class BigCard extends StatelessWidget {
 
 // 2. 🏗️  SETUP: MyApp (StatelessWidget)
 //    - Sediakan MyAppState ke seluruh app via ChangeNotifierProvider
-//    - Set tema global (Material3, colorScheme green)
+//    - Set tema global (Material3, colorScheme greenAccent)
 //    - Tentukan MyHomePage sebagai home screen
 
 // 3. 📊 STATE MANAGEMENT: MyAppState (ChangeNotifier)
